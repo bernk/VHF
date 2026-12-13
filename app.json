@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "vhf-expo",
-    "slug": "vhf-expo",
+    "name": "VHF Trainer",
+    "slug": "vhf-trainer",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.vhftrainer"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +20,19 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "output": "server"
+    },
+    "scheme": "vhftrainer",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow VHF Trainer to use the microphone for push-to-talk.",
+          "speechRecognitionPermission": "Allow VHF Trainer to turn your radio calls into text."
+        }
+      ]
+    ]
   }
 }
