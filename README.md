@@ -6,6 +6,8 @@ call on a handheld-style radio. Claude answers as the Coast Guard, Victoria Traf
 marinas and bridge tenders, and stations speak their replies out loud. When you finish, Claude grades
 your procedure against a checklist and gives you a model call.
 
+Prefer the browser? The original web simulator is in [`web/`](web/) and live at <https://bernk.github.io/VHF/> (bring your own API key).
+
 Built for **Expo SDK 58** (current Expo Go on the App Store).
 
 ## Run it in Expo Go (iPhone 15 Pro)
