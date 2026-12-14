@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VHF radio trainer</title>
+<meta name="claude:search" content="A mobile-first marine VHF radio trainer for learning and practising radio procedures: distress MAYDAY, PAN-PAN and SECURITE calls, vessel traffic services, vessel-to-vessel, marina and bridge calls. In practice mode you hold a push-to-talk button, speak, and Claude plays the coast station, VTS officer, tug master or bridge tender and talks back, then grades your procedure. Looks like a handheld marine radio with an LCD channel display, with reference pages for phonetics, prowords and channels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#061a1f);--ink:light-dark(#0b1f24,#e6efef);--mut:light-dark(#4d6166,#9db3b6);
+--sea:#0c4954;--sea2:light-dark(#e4eff0,#0d2c33);--line:light-dark(#d3dfe0,#1d3d44);
+--acc:#ff5a1f;--accd:#d9430f;--ok:light-dark(#11795a,#3fcf9a);--bad:light-dark(#b3261e,#ff8a80);
+--body:#1c2326;--lcd:#cfe6ea;--lcdi:#0b2a33;
+--f:'Barlow',system-ui,sans-serif;--fc:'Barlow Condensed','Arial Narrow',sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:var(--fc);line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header.top{background:var(--sea);color:#fff;padding:10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
+header.top h1{font-size:26px;letter-spacing:.01em}
+header.top svg{flex:none}
+header.top .sub{font-size:14px;opacity:.8;margin-left:auto;text-align:right}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:880px;margin:0 auto;padding:16px}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current=page]{color:var(--acc)}
+section.view{display:none}section.view.on{display:block}
+.lead{font-size:17px;color:var(--mut);margin:4px 0 16px}
+h2{font-size:34px;margin:8px 0 4px}
+h3{font-size:22px}
+.card{background:var(--sea2);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary .tag{margin-left:auto}
+details.card[open]>summary{margin-bottom:8px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg);color:var(--mut);white-space:nowrap}
+.tag.d{background:var(--acc);color:#fff}.tag.u{background:#f2b705;color:#1b1400}.tag.s{background:var(--sea);color:#fff}
+.script{background:var(--bg);border-left:4px solid var(--acc);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:16px}
+.script p{margin:0 0 4px}.script b{font-family:var(--fc);font-size:17px;letter-spacing:.02em}
+.dlg{margin:10px 0;display:grid;gap:6px}
+.dlg div{background:var(--bg);border-radius:10px;padding:8px 12px}
+.dlg span{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+ul.tips{padding-left:20px;margin:8px 0}ul.tips li{margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-weight:600}
+.btn:hover{background:var(--accd)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.ghost:hover{border-color:var(--acc)}
+.btn[disabled]{opacity:.5;cursor:default}
+.src{font-size:13px;color:var(--mut)}
+.src a{color:inherit}
+/* scenario list */
+.scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sc{background:var(--sea2);border:0;border-radius:14px;padding:14px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:6px;min-height:120px}
+.sc:hover{outline:2px solid var(--acc)}
+.sc h3{font-size:21px}
+.sc p{margin:0;font-size:15px;color:var(--mut)}
+.sc .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;align-items:center}
+.sc .best{margin-left:auto;font-family:var(--fm);font-size:15px;color:var(--ok)}
+.boat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;font-size:14px;font-weight:600;color:var(--mut);gap:4px}
+label.f input,textarea{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 11px;min-height:44px}
+textarea{width:100%;resize:vertical}
+/* session */
+.sess{display:flex;flex-direction:column;min-height:100%}
+.brief{background:var(--sea);color:#fff;padding:12px 16px}
+.brief .in{max-width:880px;margin:0 auto}
+.brief h3{font-size:24px}
+.brief details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600;color:#ffd2c1}
+.brief p{margin:4px 0}
+.brief .goal{background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;margin-top:6px}
+.brief .bar{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.brief .bar button{background:transparent;border:0;color:#fff;min-height:44px;padding:0 4px;font-weight:600}
+.log{flex:1;max-width:880px;width:100%;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:88%;padding:8px 12px;border-radius:14px;background:var(--sea2)}
+.msg .who{font-size:13px;font-weight:600;color:var(--mut);display:flex;gap:8px}
+.msg .who i{font-style:normal;font-family:var(--fm)}
+.msg.me{align-self:flex-end;background:var(--sea);color:#fff}.msg.me .who{color:#bfe0e4}
+.msg.live{opacity:.7;font-style:italic}
+.ev{align-self:center;font-size:13px;color:var(--mut);text-align:center}
+.coach{align-self:stretch;border:2px dashed var(--acc);border-radius:12px;padding:8px 12px;font-size:15px}
+.coach b{color:var(--acc)}
+.radio{position:sticky;bottom:0;background:linear-gradient(#262e32,#171c1e);color:#e8eef0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+.radio .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.lcd{background:linear-gradient(160deg,#d9eef1,#b9d7dc);color:var(--lcdi);border-radius:10px;padding:8px 12px;font-family:var(--fm);box-shadow:inset 0 2px 6px rgba(0,0,0,.35);border:0;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center}
+.lcd .ch{font-size:52px;line-height:1;grid-row:span 2}
+.lcd .ind{display:flex;gap:8px;font-size:14px}
+.lcd .ind span{opacity:.18}.lcd .ind span.on{opacity:1}
+.lcd .st{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.keys{display:flex;gap:8px;margin-top:10px;grid-column:1}
+.key{flex:1;min-height:44px;border-radius:10px;border:0;background:#3a4449;color:#e8eef0;font-family:var(--fc);font-size:19px;font-weight:700;box-shadow:0 2px 0 #0d1113}
+.key:active{transform:translateY(1px);box-shadow:none}
+.key.lit{background:#4d5a60;color:#fff}
+.ptt{grid-column:2;grid-row:1/span 2;width:112px;border-radius:20px;border:0;background:radial-gradient(circle at 40% 30%,#ff7a45,var(--acc) 55%,#c23a0a);color:#fff;font-family:var(--fc);font-size:22px;font-weight:700;line-height:1.1;box-shadow:0 5px 0 #7a2405,0 8px 16px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ptt small{font-family:var(--f);font-size:12px;font-weight:600;opacity:.9}
+.ptt.tx{transform:translateY(4px);box-shadow:0 1px 0 #7a2405;background:radial-gradient(circle at 40% 30%,#ff9466,#ff3b00 55%,#a52f05)}
+.ptt[disabled]{filter:grayscale(.7);opacity:.6}
+.type{grid-column:1/-1;display:flex;gap:8px}
+.type input{flex:1;border-radius:10px;border:0;background:#0f1416;color:#e8eef0;padding:0 12px;min-height:44px}
+.type button{min-height:44px;border-radius:10px;border:0;background:#3a4449;color:#fff;padding:0 14px;font-weight:600}
+.hint{grid-column:1/-1;font-size:13px;color:#a9b8bc;margin:0}
+.pick{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.pick.on{display:flex}
+.pick .box{background:var(--bg);color:var(--ink);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80%;overflow:auto}
+.pick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:10px}
+.pick .grid button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--sea2);color:var(--ink);font-family:var(--fm);font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.pick .grid button small{font-family:var(--f);font-size:11px;color:var(--mut)}
+.pick .grid button.cur{border-color:var(--acc)}
+.deb{max-width:880px;margin:0 auto;padding:0 16px 16px;width:100%}
+.score{display:flex;align-items:center;gap:16px}
+.score .n{font-family:var(--fc);font-size:64px;line-height:1;color:var(--acc)}
+.chk{list-style:none;padding:0;margin:10px 0}
+.chk li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.chk li .m{font-weight:700;font-size:18px}
+.chk li.y .m{color:var(--ok)}.chk li.n .m{color:var(--bad)}
+.chk li small{display:block;color:var(--mut);font-size:14px}
+/* reference */
+.alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.alpha div{background:var(--sea2);border-radius:10px;padding:6px 10px}
+.alpha b{font-family:var(--fc);font-size:24px;color:var(--acc);margin-right:6px}
+.alpha small{display:block;color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut)}
+td.c{font-family:var(--fm);font-size:18px;white-space:nowrap}
+tr.grp td{background:var(--sea);color:#fff;font-family:var(--fc);font-size:18px;font-weight:700;border:0}
+tr.grp.r td{background:#5b2a1a}
+.scroll{overflow-x:auto}
+.search{width:100%;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:44px;margin-bottom:10px}
+.pw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.pw div{background:var(--sea2);border-radius:10px;padding:8px 12px}
+.pw b{font-family:var(--fc);font-size:19px;display:block}
+.drill{display:grid;gap:10px}
+.drill .cs{font-family:var(--fm);font-size:40px;letter-spacing:.08em;color:var(--acc)}
+.res.ok{color:var(--ok);font-weight:600}.res.no{color:var(--bad);font-weight:600}
+.warn{background:#fff3cd;color:#3b2c00;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.hero{background:var(--sea);color:#fff;border-radius:18px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:16px}
+.hero h2{font-size:clamp(30px,6vw,44px);margin:0 0 6px}
+.hero p{margin:0;opacity:.88}
+.hero svg{width:clamp(90px,22vw,150px);height:auto}
+@media(max-width:600px){header.top .sub{display:none}header.top h1{font-size:22px}header.top{padding-block:8px}.ptt{width:96px}.radio .hint{display:none}table{font-size:14px}.hero{grid-template-columns:minmax(0,1fr)}.hero svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes blink{50%{opacity:.25}}
+.lcd .ind span.on.bl{animation:blink 1s infinite}
+</style>
+</head>
+<body>
+<header class="top">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="8" y="9" width="14" height="20" rx="3" fill="#ff5a1f"/><rect x="10.5" y="12" width="9" height="6" rx="1" fill="#cfe6ea"/><rect x="12" y="1" width="3" height="9" rx="1.5" fill="#fff"/><circle cx="15" cy="23.5" r="2.4" fill="#fff"/></svg>
+<h1>VHF radio trainer</h1>
+<div class="sub" id="hdrSub">Pacific Northwest · IMO SMCP</div>
+</header>
+
+<main id="main">
+<!-- PRACTICE -->
+<section class="view" id="v-practice">
+ <div id="pList" class="wrap">
+  <div class="hero">
+   <div>
+    <h2>Talk to the radio, and it talks back</h2>
+    <p>Pick a scenario, hold the orange push-to-talk button and speak. Claude plays the Coast Guard, Vessel Traffic, tug masters, marinas and bridge tenders, then grades your procedure.</p>
+   </div>
+   <svg viewBox="0 0 120 160" aria-hidden="true"><rect x="28" y="0" width="12" height="52" rx="6" fill="#0a2a31"/><rect x="18" y="40" width="84" height="118" rx="16" fill="#1c2326"/><rect x="18" y="40" width="84" height="20" rx="10" fill="#2c3539"/><rect x="28" y="62" width="64" height="38" rx="6" fill="#cfe6ea"/><text x="34" y="92" font-family="Share Tech Mono,monospace" font-size="28" fill="#0b2a33">16</text><text x="70" y="76" font-family="Share Tech Mono,monospace" font-size="9" fill="#0b2a33">HI</text><rect x="28" y="108" width="18" height="12" rx="3" fill="#3a4449"/><rect x="51" y="108" width="18" height="12" rx="3" fill="#3a4449"/><rect x="74" y="108" width="18" height="12" rx="3" fill="#3a4449"/><rect x="32" y="128" width="56" height="20" rx="8" fill="#ff5a1f"/><rect x="6" y="70" width="12" height="40" rx="5" fill="#ff5a1f"/></svg>
+  </div>
+  <div class="warn" id="aiWarn" hidden>The talking stations need this page opened on claude.ai, where Claude can answer. You can still browse the lessons and reference pages.</div>
+  <details class="card" id="keyCard" hidden style="margin:0 0 12px">
+   <summary><h3>Claude API key</h3><span class="tag" id="keyTag">needed to talk</span></summary>
+   <p style="margin:6px 0">The stations and the debrief are played by Claude. Paste your own Anthropic API key (from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>). It is saved only in this browser and sent only to api.anthropic.com. Each transmission is billed to your key.</p>
+   <form id="keyF" style="display:flex;gap:8px;flex-wrap:wrap"><input id="keyI" type="password" placeholder="sk-ant-..." autocomplete="off" style="flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid #9bb;padding:0 10px;font-size:16px"><button class="btn">Save</button><button class="btn ghost" type="button" id="keyX">Forget key</button></form>
+  </details>
+  <h3 style="margin:4px 0 10px">Scenarios</h3>
+  <div class="scen" id="scenList"></div>
+  <details class="card" style="margin-top:16px">
+   <summary><h3>Your boat</h3><span class="tag">used in most scenarios</span></summary>
+   <div class="boat">
+    <label class="f">Vessel name<input id="bName" autocomplete="off"></label>
+    <label class="f">Call sign<input id="bCall" autocomplete="off"></label>
+    <label class="f">MMSI<input id="bMmsi" inputmode="numeric" autocomplete="off"></label>
+    <label class="f">Description<input id="bDesc" autocomplete="off"></label>
+   </div>
+   <p class="src">Defaults are sample details, not a real vessel. Changes are saved in this browser.</p>
+  </details>
+ </div>
+
+ <div id="pSess" class="sess" hidden>
+  <div class="brief"><div class="in">
+   <div class="bar"><button id="back" aria-label="Back to scenarios">← Scenarios</button><span class="tag" id="sTag" style="margin-left:auto"></span></div>
+   <h3 id="sTitle"></h3>
+   <details id="sDet" open><summary>Briefing</summary>
+    <p id="sSit"></p>
+    <p id="sBoat" style="font-size:15px;opacity:.85"></p>
+    <div class="goal"><b>Goal:</b> <span id="sGoal"></span></div>
+   </details>
+  </div></div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="deb" id="deb"></div>
+  <div class="radio">
+   <div class="in">
+    <button class="lcd" id="lcd" aria-label="Change channel">
+     <span class="ch" id="lcdCh">16</span>
+     <span class="ind"><span id="iHi" class="on">HI</span><span id="iLo">LO</span><span id="iTx">TX</span><span id="iRx">RX</span><span id="iBusy">···</span></span>
+     <span class="st" id="lcdSt">Standby</span>
+    </button>
+    <button class="ptt" id="ptt" aria-label="Push to talk: hold while speaking">PTT<small id="pttS">hold to talk</small></button>
+    <div class="keys">
+     <button class="key" id="kDn" aria-label="Channel down">▼</button>
+     <button class="key" id="kUp" aria-label="Channel up">▲</button>
+     <button class="key" id="k16" aria-label="Channel 16, press again for 9">16/9</button>
+     <button class="key" id="kPw" aria-label="Toggle high or low power">H/L</button>
+    </div>
+    <form class="type" id="typeF"><input id="typeI" placeholder="Or type a transmission…" autocomplete="off" enterkeyhint="send" aria-label="Type a transmission"><button>TX</button></form>
+    <p class="hint" id="hint">Hold PTT, speak, release. Tap the display to pick a channel.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- LEARN -->
+<section class="view" id="v-learn"><div class="wrap">
+ <h2>Procedures</h2>
+ <p class="lead">The calls you'll actually make, in the order of how often you'll need them. Each one links to a practice scenario.</p>
+ <div id="learnList"></div>
+ <p class="src">Sources: IMO Standard Marine Communication Phrases (Res. A.918(22)); CPS West Coast VHF channel list; Canadian Coast Guard, <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/radio-aids-marine-navigation/vessel-traffic-services.html">Radio Aids to Marine Navigation 2026, Part 3</a>; 33 CFR 117.1051. Training aid only; always follow current official guidance and your ROC(M) course.</p>
+</div></section>
+
+<!-- PHRASES -->
+<section class="view" id="v-phrases"><div class="wrap">
+ <h2>Phrases</h2>
+ <p class="lead">Spelling, numbers, prowords and the SMCP message markers.</p>
+ <div class="card drill">
+  <h3>Call sign drill</h3>
+  <p style="margin:0">Say or type this call sign phonetically, the way you'd send it on air.</p>
+  <div class="cs" id="dCs">CFR4821</div>
+  <form id="dF" style="display:flex;gap:8px"><input id="dI" class="search" style="margin:0" placeholder="Charlie Foxtrot Romeo four eight…" autocomplete="off"><button class="btn">Check</button></form>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="dMic" hidden>Hold to say it</button><button class="btn ghost" id="dNext">New call sign</button><span class="res" id="dRes"></span></div>
+ </div>
+ <h3 style="margin:18px 0 8px">Phonetic alphabet</h3>
+ <div class="alpha" id="alpha"></div>
+ <h3 style="margin:18px 0 8px">Numbers</h3>
+ <div class="alpha" id="nums"></div>
+ <p class="src">Say numbers digit by digit: 150 is "one five zero", 2.5 is "two decimal five". Rudder angles are the exception.</p>
+ <h3 style="margin:18px 0 8px">Prowords</h3>
+ <div class="pw" id="prow"></div>
+ <h3 style="margin:18px 0 8px">Message markers</h3>
+ <p style="margin:0 0 8px">VTS and coast stations put one of these in front of a message so its intent can't be missed. Use them yourself when it helps.</p>
+ <div class="pw" id="mark"></div>
+ <h3 style="margin:18px 0 8px">Say it without ambiguity</h3>
+ <div class="scroll"><table><thead><tr><th>Don't say</th><th>Say</th></tr></thead><tbody id="amb"></tbody></table></div>
+ <h3 style="margin:18px 0 8px">Signal reports</h3>
+ <div class="pw" id="sig"></div>
+</div></section>
+
+<!-- CHANNELS -->
+<section class="view" id="v-channels"><div class="wrap">
+ <h2>West Coast channels</h2>
+ <p class="lead">Canadian Pacific channel plan for VHF/FM marine radio, from the CPS channel list.</p>
+ <input class="search" id="chQ" placeholder="Search channel or use, e.g. 66A, marina, traffic" aria-label="Search channels">
+ <div class="scroll"><table><thead><tr><th>Ch</th><th>Use</th><th>MHz (ship TX)</th></tr></thead><tbody id="chT"></tbody></table></div>
+ <p class="src">From the CPS Pacific Mainland District list (Feb 2012), for information only. VTS sector names confirmed against CCG Radio Aids to Marine Navigation 2026. Channels can change: check current official publications.</p>
+</div></section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+ <a href="#practice" data-v="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="15" rx="2"/><path d="M10 7V2"/><path d="M10 11h4"/></svg>Practice</a>
+ <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7v15a2 2 0 0 1 2-2h5z"/></svg>Procedures</a>
+ <a href="#phrases" data-v="phrases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Phrases</a>
+ <a href="#channels" data-v="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Channels</a>
+</nav>
+
+<div class="pick" id="pick" role="dialog" aria-label="Pick a channel"><div class="box">
+ <div style="display:flex;align-items:center"><h3>Channel</h3><button class="btn ghost" id="pickX" style="margin-left:auto">Close</button></div>
+ <div class="grid" id="pickG"></div>
+</div></div>
+
+<script>
+{
+/* ---------- data ---------- */
+const CH = [
+ ['05A','Seattle Traffic (VTS)'],['06','Intership safety'],['09','Intership / ship-shore'],['11','Victoria Traffic S1'],['12','Victoria Traffic S3 Vancouver Hbr'],['13','US bridge-to-bridge'],['14','US VTS'],['16','Distress & calling'],['22A','Coast Guard'],['26','Coast Guard'],['66A','Marinas, 1 W'],['67','Ship-shore'],['68','Pleasure craft'],['69','Pleasure craft'],['71','Victoria Traffic S4'],['72','Intership only'],['73','Ship-shore'],['74','Victoria Traffic S2 Fraser R.'],['83A','Coast Guard (preferred)'],['84','Coast Guard']];
+const CHIDS = CH.map(c=>c[0]);
+
+const CHTABLE = [
+ ['Distress, safety & calling',[['16','156.800','Intership and ship-shore distress and calling'],['70','156.525','Digital Selective Calling (DSC) only, no voice']]],
+ ['Intership',[['06','156.300','Intership only (safety, SAR on-scene)']]],
+ ['Pleasure craft (non-commercial)',[['09','156.450','Intership / ship-shore'],['66A','156.325','Intership / ship-shore, marinas (1 watt)'],['67','156.375','Intership / ship-shore'],['68','156.425','Intership / ship-shore'],['69','156.475','Intership / ship-shore, A.E.S. Marep'],['72','156.625','Intership only'],['73','156.675','Intership / ship-shore'],['87A','157.375','Intership only']]],
+ ['Canadian Coast Guard (general)',[['22A','157.100','Communications with CCG stations'],['26','157.300 / 161.900','Communications with CCG stations'],['83A','157.175','Communications with CCG stations (preferred)'],['84','157.225 / 161.825','Communications with CCG stations'],['87B','Rx 161.975','AIS'],['88B','Rx 162.025','AIS']]],
+ ['Vessel traffic (VTS)',[['05A','156.250','Seattle Traffic: Whidbey Is., Seattle, Juan de Fuca Strait'],['11','156.550','Victoria Traffic: Victoria to Ballenas; Prince Rupert Traffic: Cape Caution to Rupert'],['12','156.600','Victoria Traffic: Vancouver Harbour (sector 3)'],['13','156.650','Bridge-to-bridge, not used in Canada'],['14','156.700','Bridge-to-bridge, not used in Canada'],['71','156.575','Victoria Traffic: Ballenas / Merry Island (sector 4)'],['74','156.725','Victoria Traffic: Fraser River (sector 2); Tofino']]],
+ ['Weather broadcasts (receive only)',[['21B','Rx 161.650','Continuous marine weather'],['83B','Rx 161.775','Continuous marine weather'],['WX1','Rx 162.550','Weather'],['WX2','Rx 162.400','Environment Canada weather'],['WX3','Rx 162.475','US weather service'],['WX4','Rx 162.425','US weather service']]],
+ ['Commercial operations',[['07A','156.350','Towboat industry'],['08','156.400','Intership only'],['10','156.500','Towboat industry'],['18A','156.900','Towboat industry'],['19A','156.950','Pacific Pilotage, Fisheries & Oceans'],['63A','156.175','Towboat industry'],['65A','156.275','Towboat industry'],['78A','156.925','Fishing industry'],['79A','156.975','Fishing & whale-watch industries'],['80A','157.025','Whale-watch industry'],['88A','157.425','Intership only']]],
+ ['Restricted: authorized stations only',[['04A','156.200','CCG search and rescue only'],['61A','156.075','CCG stations only'],['62A','156.125','CCG stations only'],['81A','157.075','CCG anti-pollution'],['82A','157.125','CCG stations only'],['15A','156.750','Docking and manoeuvres (low power)'],['17','156.850','Docking and manoeuvres (low power)'],['20','157.000','Port operations (low power)'],['75','156.775','Port operations (1 W)'],['76','156.825','Port operations (1 W)'],['77','156.875','Docking / pilotage']],true]
+];
+
+const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
+const NUMS = [['0','Zero','ZEE-RO'],['1','One','WUN'],['2','Two','TOO'],['3','Three','TREE'],['4','Four','FOW-ER'],['5','Five','FIFE'],['6','Six','SIX'],['7','Seven','SEV-EN'],['8','Eight','AIT'],['9','Nine','NIN-ER'],['.','Decimal','DAY-SEE-MAL'],['000','Thousand','TOU-SAND']];
+const PROW = [
+ ['Over','My transmission is finished and I expect a reply.'],['Out','The exchange is finished. Never "over and out".'],['This is','Precedes your own vessel name.'],['Roger','I have received your transmission. Not a yes.'],['Wilco','I have received and will comply.'],['Affirmative / Negative','Yes / no. SMCP prefers "Yes …" or "No …" followed by the phrase in full.'],['Say again','Repeat your last transmission (never "repeat", which means you are repeating for emphasis).'],['Stand by','Wait; I will call you back. Give a time if you can.'],['I spell','What follows is spelled phonetically.'],['Correction','I made a mistake; the correct version follows. SMCP: "Mistake … correction …".'],['Radio check','Request for a signal report. Do it on a working channel, not 16.'],['Seelonce Mayday','Imposed by the station controlling distress traffic: stop transmitting.'],['Seelonce Feenee','Distress traffic is over; normal use can resume.'],['Prudonce','Restricted working resumes during distress; keep it essential.'],['Mayday relay','Passing on a distress call for a vessel that cannot.'],['All stations','Addressing every station listening.']];
+const MARK = [
+ ['Instruction','From a VTS or authority: you are expected to comply. "INSTRUCTION. Do not overtake the vessel ahead."'],['Advice','A recommendation. "ADVICE. Anchor in anchorage B 3."'],['Warning','Danger ahead. "WARNING. You are running into danger."'],['Information','Facts only. "INFORMATION. Inbound container ship at First Narrows."'],['Question','"QUESTION. Do I have permission to enter the fairway?"'],['Answer','"ANSWER. You have permission to enter the fairway."'],['Request','Asking for action or help. "REQUEST. I require a tug."'],['Intention','What you will do. "INTENTION. I will pass astern of the tow."']];
+const AMB = [['May I enter the fairway?','QUESTION. Do I have permission to enter the fairway?'],['You may enter the fairway.','ANSWER. You have permission to enter the fairway.'],['I might enter the fairway.','INTENTION. I will enter the fairway.'],['You should anchor in anchorage B 3.','ADVICE. Anchor in anchorage B 3.'],['You could be running into danger.','WARNING. You are running into danger.'],['Can I use the shallow-draft fairway?','QUESTION. Do I have permission to use the shallow-draft fairway at this time?']];
+const SIG = [['One (bad)','Barely perceptible'],['Two (poor)','Weak'],['Three (fair)','Fairly good'],['Four (good)','Good'],['Five (excellent)','Very good. Commonly said as "loud and clear".']];
+
+const BOAT0 = {name:'Sea Otter',call:'CFR4821',mmsi:'316004821',desc:'10 m sailing sloop, white hull, blue sail covers'};
+let boat = Object.assign({},BOAT0);
+
+/* scenarios: stations each have name, voice, ch (channels they listen on), role */
+const CG = (extra)=>({name:'Victoria Coast Guard Radio',voice:'glassy',ch:['16','83A','22A','26','84'],role:'Canadian Coast Guard Marine Communications and Traffic Services (MCTS) radio operator. Calm, efficient, professional. Uses standard prowords, works the caller to a working channel such as eight three alfa for routine traffic but keeps distress and urgency on one six unless it is safe to move. Reachable on high power only from most of the coast. '+(extra||'')});
+const SCEN = [
+ {id:'radio-check',t:'Radio check with a buddy boat',lvl:'Easy',cat:'Vessel to vessel',ch:'16',
+  sit:'You have just fitted a new antenna while anchored in Snug Cove, Bowen Island. Your friend\'s boat Kestrel is anchored a few hundred metres away, monitoring channel 16.',
+  goal:'Hail Kestrel on 16, move to a working channel, get a radio check, and close the exchange properly.',
+  st:[{name:'Kestrel',voice:'rounded',ch:['16','68','69','72','09'],role:'Friendly, competent recreational skipper on a 12 m powerboat nearby. Answers a hail on 16 and proposes channel six eight unless the caller already proposed a valid pleasure-craft working channel (68, 69, 72). Gives a signal report like "loud and clear" or "five by five". Will gently say "not on one six" only if the caller tries to do the radio check on 16.'}],
+  rub:['Hailed on 16 with the station name, "this is", and own vessel name','Proposed or accepted a working channel and acknowledged the switch','Moved to that channel and did the radio check there, not on 16','Asked clearly for a signal report and acknowledged it','Ended transmissions with "over" and closed with "out" (no "over and out")']},
+ {id:'marina',t:'Book a slip at a marina',lvl:'Easy',cat:'Marinas and ports',ch:'16',
+  sit:'It is 16:30 and you are ten minutes from Kelp Bay Marina (a fictional Sunshine Coast marina) hoping for two nights of transient moorage. You need 30 amp shore power. Marinas on this coast work on low power.',
+  goal:'Call the marina on the right channel and power, request a slip for your boat for two nights with 30 amp power, and read back your slip assignment.',
+  st:[{name:'Kelp Bay Marina',voice:'airy',ch:['66A'],role:'Marina office attendant, friendly but busy. Monitors only channel six six alfa. If the caller is on HIGH power, say once, politely, "please go to low power on six six alfa". Asks for vessel length, beam if not given, number of nights and power needs. Assigns e.g. "C dock, slip one four, port side tie", mentions current or wind at the dock and that a dock hand will meet them. Wants the assignment read back.'}],
+  rub:['Called on channel 66A, not 16','Used low power (1 watt) on 66A','Used proper calling format with own vessel name','Gave length, number of nights and power needs clearly','Read back the slip assignment','Closed properly with "out"']},
+ {id:'passing',t:'Agree a passing with a tug and tow',lvl:'Medium',cat:'Vessel to vessel',ch:'16',
+  sit:'You are motoring north in Malaspina Strait at 6 knots. About one mile ahead, fine on your starboard bow, the tug Coastal Raven is towing a log boom south at 3 knots on a long, low tow line. You can\'t tell which side is safe to pass.',
+  goal:'Hail the tug, describe your position, agree a safe passing arrangement, read it back, and close out.',
+  st:[{name:'Coastal Raven',voice:'buttery',ch:['16','06','72'],role:'Experienced tug master towing a flat log boom on about three hundred metres of cable. Laconic, dry humour, safety-minded. Answers on 16 and moves the caller to channel seven two. Asks the caller to identify where they are if unclear. Advises "pass port to port, keep well clear of my tow, do not cross between the tug and the boom". Expects a read-back.'}],
+  rub:['Hailed on 16 with the tug\'s name, then own name','Identified own position, heading and vessel type','Moved to a working channel as agreed','Stated intention clearly (e.g. "INTENTION. I will pass port to port")','Read back the agreed passing arrangement, including keeping clear of the tow','Closed properly']},
+ {id:'vts',t:'Report to Victoria Traffic before departing',lvl:'Medium',cat:'Vessel Traffic Services',ch:'16',
+  boat:{name:'Northern Grace',call:'CGN7712',mmsi:'316012774',desc:'34 m motor yacht, white hull, dark blue superstructure, 9 persons on board, draft 2.1 m, no dangerous goods'},
+  sit:'You are the master of the charter yacht Northern Grace, alongside in Coal Harbour, Vancouver. At over 30 m you must report to the Vessel Traffic Service. You depart in 15 minutes for Nanaimo via First Narrows, ETA 14:30 local. Vancouver Harbour is Victoria Traffic, sector three.',
+  goal:'Call Victoria Traffic on the sector three channel and give your departure sailing plan: name, call sign, position, destination, route, ETA, persons on board, draft, dangerous goods and any defects. Acknowledge the traffic information.',
+  st:[{name:'Victoria Traffic',voice:'glassy',ch:['12'],role:'Canadian Coast Guard VTS officer for sector three, Vancouver Harbour. Crisp and formal, uses IMO SMCP message markers (INFORMATION, ADVICE, INSTRUCTION, QUESTION). Prompts for any missing sailing-plan items (call sign, persons on board, draft, dangerous goods, deficiencies). Gives believable traffic, using only fictional ship names, e.g. "INFORMATION. Inbound bulk carrier Pacific Meridian, assisted by two tugs, will be at First Narrows at one zero four five", and may give an ADVICE about passing. Ends with an instruction such as "Report at calling-in point at First Narrows / when clear of Point Atkinson. Victoria Traffic." Only on channel one two.'}],
+  rub:['Called Victoria Traffic on channel 12','Gave vessel name and call sign','Gave position, destination, route and ETA','Gave persons on board, draft and dangerous goods status','Acknowledged traffic information and the reporting instruction','Spoke numbers digit by digit']},
+ {id:'hazard',t:'Report a drifting hazard to the Coast Guard',lvl:'Medium',cat:'Safety',ch:'16',
+  sit:'Crossing Howe Sound toward Gibsons, you nearly hit a deadhead (a waterlogged log floating almost vertically, about 6 m long) at position 49 degrees 24.5 minutes North, 123 degrees 26.0 minutes West. Time 14:10 local.',
+  goal:'Call Victoria Coast Guard Radio on 16, move to the working channel they give you, and report the hazard (position, what it is, time) so they can broadcast a SECURITE notice to shipping.',
+  st:[CG('Here you take a routine hazard report: answer on 16, move the caller to eight three alfa, take position, description, size and time observed, read it back, say you will broadcast a notice to shipping, thank them.')],
+  rub:['Called Victoria Coast Guard Radio on 16 with proper format','Moved to the working channel given (e.g. 83A)','Gave position as latitude and longitude (or bearing and distance FROM a charted mark)','Described the hazard and time observed','Confirmed the Coast Guard read-back','Closed properly']},
+ {id:'panpan',t:'PAN-PAN: engine failure',lvl:'Medium',cat:'Urgency',ch:'16',
+  sit:'Your engine has failed and won\'t restart, and your main halyard has parted so you can\'t sail. You are 1.5 nautical miles south-west of Point Atkinson light, wind west 15 knots, drifting east at about 1 knot toward the shipping approaches of English Bay. No one is hurt, 2 people on board, no immediate danger for at least an hour.',
+  goal:'Make a PAN-PAN urgency call on 16 (to Victoria Coast Guard Radio or all stations), give position, the problem, the help you need and persons on board, then follow instructions.',
+  st:[CG('Here you handle an urgency (PAN-PAN) call: acknowledge it, ask for anything missing (vessel description, life jackets on, can you anchor, cell phone number is NOT used), arrange assistance (e.g. "Royal Canadian Marine Search and Rescue station will be tasked" or advise commercial tow), give an ETA, instruct to report any change and keep a listening watch on one six.'),
+       {name:'Salish Dawn',voice:'rounded',ch:['16','06'],role:'Motor vessel about two miles away. Only after the Coast Guard has acknowledged, may briefly offer to stand by. Never interrupts the Coast Guard.'}],
+  rub:['Used PAN-PAN three times, addressed the station or all stations, identified vessel (name three times, call sign or MMSI)','Gave position clearly (lat/long or bearing and distance FROM a mark)','Stated the nature of the problem and that there is no immediate danger','Stated the assistance required','Gave number of persons on board and a vessel description','Ended with "over" and acknowledged the Coast Guard\'s instructions']},
+ {id:'mayday',t:'MAYDAY: taking on water',lvl:'Hard',cat:'Distress',ch:'16',
+  sit:'You hit a submerged object. Water is coming in faster than the bilge pump can clear it. Position: 49 degrees 18.9 minutes North, 123 degrees 17.1 minutes West, about 1.2 nautical miles south-west of Point Atkinson light. 3 people on board, all wearing life jackets; the life raft is ready. You have already sent a DSC distress alert.',
+  goal:'Transmit a complete MAYDAY call and message on 16, answer the Coast Guard\'s questions, and follow their instructions.',
+  st:[CG('Here you handle a DISTRESS (MAYDAY): acknowledge in the standard form ("MAYDAY, Sea Otter x3, this is Victoria Coast Guard Radio x3, received MAYDAY"), confirm position and persons on board, ask about rate of flooding, life jackets, raft, injuries. Task assets (e.g. "Canadian Coast Guard hovercraft and RCM-SAR are proceeding, ETA one five minutes"). If another vessel interrupts, impose "Seelonce Mayday". Instruct them to report every five minutes and before abandoning. All on one six.'),
+       {name:'Salish Dawn',voice:'rounded',ch:['16'],role:'Motor vessel about one mile away. After the Coast Guard has acknowledged the MAYDAY, offers assistance: "proceeding to your position, ETA one zero minutes". Defers to the Coast Guard.'}],
+  rub:['MAYDAY spoken three times, then "this is" and vessel name three times with call sign and/or MMSI','Repeated "MAYDAY" plus vessel name before the details','Gave position first and clearly (lat/long or bearing and distance FROM Point Atkinson)','Nature of distress (taking on water / sinking)','Assistance required (immediate assistance)','Number of persons on board','Other information: vessel description, life jackets, life raft','Ended with "over" and answered the Coast Guard\'s questions']},
+ {id:'relay',t:'Relay a MAYDAY nobody answered',lvl:'Hard',cat:'Distress',ch:'16',
+  sit:'You are in Sea Otter in the Strait of Georgia about 4 miles from Ballenas Islands. A weak, broken MAYDAY comes through on 16. Write down what you hear. If nobody acknowledges it, it\'s on you.',
+  open:[{name:'Blue Heron',voice:'airy',text:'MAYDAY, MAYDAY, MAYDAY. This is Blue Heron, Blue Heron, Blue Heron. MAYDAY Blue Heron. Position one mile east of Ballenas Islands. Fire in the engine room, cannot control it. Four persons on board. We are abandoning to the life raft. Twelve metre white motor cruiser. Over.'}],
+  goal:'Wait briefly for an acknowledgement. When none comes, transmit a MAYDAY RELAY on 16 with everything you heard, then work with the Coast Guard.',
+  st:[{name:'Blue Heron',voice:'airy',ch:['16'],role:'The vessel in distress. Their radio has failed after their first call: they do NOT transmit again under any circumstances.'},
+      CG('Here you are far away and did NOT hear Blue Heron\'s weak MAYDAY. You respond only to the trainee\'s MAYDAY RELAY (or a call to you): acknowledge it ("MAYDAY RELAY, Sea Otter x3, this is Victoria Coast Guard Radio, received MAYDAY RELAY"), then ask the trainee for the time they heard it, their own position, distance and ETA to the scene, and whether they can assist. Then broadcast your own relay and task assets. If the trainee is not on 16 or is on low power, you do not hear them.')],
+  rub:['Waited briefly for a Coast Guard acknowledgement before acting','Began with "MAYDAY RELAY" three times and "all stations" or the Coast Guard station','Identified own vessel ("this is Sea Otter" x3)','Said it was received from Blue Heron, ideally with time and channel','Passed on position, nature of distress, persons on board, abandoning to raft, description','Offered own position and ability to assist; ended with "over"']},
+ {id:'bridge',t:'Request a bridge opening',lvl:'Easy',cat:'Bridges',ch:'16',
+  sit:'You are taking Sea Otter (mast 15 m above the water) east through the Lake Washington Ship Canal in Seattle on a Saturday at 11:00, approaching the Ballard Bridge. The bridge tenders monitor channel 13. You are about a quarter mile west of the bridge.',
+  goal:'Call Ballard Bridge on the right channel, request an opening (direction of travel and that you need the span raised), follow the tender\'s instructions, and acknowledge.',
+  st:[{name:'Ballard Bridge',voice:'rounded',ch:['13'],role:'US bridge tender, relaxed Pacific Northwest manner. Monitors channel one three only. Asks direction and whether they are a sailboat if not given. Says something like "Roger, Sea Otter, we will have an opening for you in about five minutes, hold position west of the bridge until the span is fully open and you get the horn". Might mention a second boat waiting. On weekdays seven to nine and four to six they refuse openings for small vessels, but this is Saturday.'}],
+  rub:['Called Ballard Bridge on channel 13 (not 16)','Identified own vessel and direction of travel','Clearly requested an opening','Acknowledged the tender\'s instructions','Closed properly']},
+ {id:'free',t:'Free practice',lvl:'Any',cat:'Your own scenario',ch:'16',free:true,
+  sit:'Describe any situation and who you want to call. Claude will play whoever would realistically answer, on the channels they would really use.',
+  goal:'Make the call the way you would on the water.',
+  st:[],rub:['Correct channel for the station called','Correct calling format and identification','Message clear, complete and concise','Correct prowords and closing']}
+];
+
+const LEARN = [
+ {t:'How a radio call works',tag:['Basics',''],sc:'radio-check',
+  tips:['Listen before you transmit. Press the button, wait half a second, speak, then release.','Channel 16 is for distress, safety and calling only. Once you reach someone, move to a working channel (68, 69 or 72 between pleasure craft) and get off 16.','Call format: their name (up to three times), "this is", your name (up to three times), then "over". On a clear channel once or twice each is enough.','Finish each transmission with "over" if you expect a reply, or "out" when the exchange is done. Never "over and out".','Speak numbers digit by digit: 220 degrees is "two two zero degrees".','In Canada you need a Restricted Operator Certificate (Maritime), ROC(M), to use a marine VHF; a DSC radio needs an MMSI programmed into it.'],
+  dlg:[['You','Kestrel, Kestrel, this is Sea Otter, over.'],['Kestrel','Sea Otter, this is Kestrel. Six eight, over.'],['You','Six eight.'],['You (on 68)','Kestrel, this is Sea Otter. Radio check, how do you read, over.'],['Kestrel','Sea Otter, this is Kestrel. I read you loud and clear, over.'],['You','Thank you. Sea Otter, out.']]},
+ {t:'MAYDAY: distress call',tag:['Distress','d'],sc:'mayday',
+  pre:'Use only for grave and imminent danger to a vessel or a life: sinking, fire out of control, person overboard, life-threatening injury.',
+  script:[['1. DSC first','Lift the red cover and hold DISTRESS for about 5 seconds. The radio sends your MMSI and GPS position and switches to 16.'],['2. Call','MAYDAY, MAYDAY, MAYDAY'],['','THIS IS Sea Otter, Sea Otter, Sea Otter, call sign Charlie Foxtrot Romeo four eight two one, MMSI three one six zero zero four eight two one'],['3. Message','MAYDAY Sea Otter, call sign Charlie Foxtrot Romeo four eight two one'],['Position','My position four nine degrees one eight decimal nine minutes North, one two three degrees one seven decimal one minutes West'],['Distress','I am taking on water and sinking'],['Assistance','I require immediate assistance'],['Number','Three persons on board'],['Information','Ten metre white sloop, blue sail covers. All wearing life jackets, life raft ready'],['','OVER']],
+  tips:['Memory aid MIPDANIO: Mayday, Identify, Position, Distress, Assistance, Number, Information, Over.','Position comes first in the message: if you are cut off, it\'s the one thing rescuers need.','Give position as latitude and longitude, or as a bearing and distance FROM a charted mark ("two two zero degrees from Point Atkinson light, one decimal two miles").','No answer? Repeat. Then keep listening and answer questions.','"Seelonce Mayday" means stop transmitting unless you are involved. "Seelonce Feenee" means the distress is over.','Sent a false alert? Cancel straight away on 16: "All stations x3, this is Sea Otter x3, MMSI …, position …, cancel my distress alert of (time) UTC. Sea Otter, out."']},
+ {t:'Hearing a MAYDAY, and MAYDAY RELAY',tag:['Distress','d'],sc:'relay',
+  tips:['Stop, listen, write everything down: vessel name, position, problem, persons on board, time.','Give the Coast Guard a moment to acknowledge. If they do, stay off the air unless you can help.','If nobody acknowledges and you can help, acknowledge it yourself, then give your position and ETA.','If the vessel in distress can\'t reach the Coast Guard, relay it.'],
+  script:[['Acknowledge','MAYDAY, Blue Heron, Blue Heron, Blue Heron, THIS IS Sea Otter, Sea Otter, Sea Otter, RECEIVED MAYDAY. My position …, I am proceeding to you, ETA … minutes, OVER'],['Relay','MAYDAY RELAY, MAYDAY RELAY, MAYDAY RELAY. ALL STATIONS (or Victoria Coast Guard Radio) x3, THIS IS Sea Otter x3. Following received from Blue Heron at (time) on channel one six: MAYDAY Blue Heron, position one mile east of Ballenas Islands, fire in engine room, four persons on board, abandoning to life raft. OVER']]},
+ {t:'PAN-PAN: urgency call',tag:['Urgency','u'],sc:'panpan',
+  pre:'Use when the safety of a vessel or person is at risk but the danger is not imminent: engine failure while drifting, dismasting, a medical problem needing advice or evacuation.',
+  script:[['Call','PAN-PAN, PAN-PAN, PAN-PAN'],['','ALL STATIONS, ALL STATIONS, ALL STATIONS (or Victoria Coast Guard Radio x3)'],['','THIS IS Sea Otter, Sea Otter, Sea Otter, call sign …, MMSI …'],['Position','My position one decimal five miles south-west of Point Atkinson light'],['Problem','Engine failure, unable to sail, drifting east at one knot. No immediate danger'],['Assistance','I require a tow'],['Persons','Two persons on board, ten metre white sloop'],['','OVER']],
+  tips:['Same order as a MAYDAY, so it\'s the same habit.','If things get worse, upgrade to MAYDAY. If resolved, cancel it with the Coast Guard.']},
+ {t:'SECURITE: safety and hazard',tag:['Safety','s'],sc:'hazard',
+  pre:'For navigational or weather safety messages: a drifting log, an unlit hazard, a vessel restricted in her ability to manoeuvre. Pronounced "say-cure-ee-tay".',
+  script:[['Call','SECURITE, SECURITE, SECURITE'],['','ALL STATIONS, ALL STATIONS, ALL STATIONS'],['','THIS IS Sea Otter, Sea Otter, Sea Otter'],['Message','Large deadhead in position four nine degrees two four decimal five minutes North, one two three degrees two six decimal zero minutes West'],['','Sea Otter, OUT']],
+  tips:['Keep it short on 16. A longer message: announce it on 16 and name the working channel you will read it on.','Small craft often get more reach by calling Victoria Coast Guard Radio on 16 to report the hazard: they will move you to a working channel (83A is preferred) and broadcast a notice to shipping for you.']},
+ {t:'Vessel Traffic Services (VTS)',tag:['VTS',''],sc:'vts',
+  pre:'VTS centres watch the busy waters and exchange information with large and commercial vessels. On the south coast the call sign is "Victoria Traffic".',
+  tbl:[['11','Sector 1: Victoria to Ballenas (05A Seattle Traffic at some calling-in points)'],['74','Sector 2: Fraser River'],['12','Sector 3: Vancouver Harbour'],['71','Sector 4: Ballenas to Merry Island']],
+  tips:['Who must report: vessels 20 m and over (pleasure craft under 30 m and fishing vessels under 24 m excepted), tows of 45 m or more, vessels of 300 GT or more, and anything carrying dangerous goods.','Report types: sailing plan (15 minutes before leaving a berth or entering a zone), position reports at calling-in points, deviation reports, and a final report on arrival or leaving the zone.','Small boats don\'t report, but it\'s good seamanship to monitor the sector channel in places like First Narrows and the Fraser, and to stay well clear of ships.','Listen for message markers: INFORMATION, ADVICE, WARNING and INSTRUCTION. Reply to an instruction with "I will …" plus the instruction in full.'],
+  dlg:[['You','Victoria Traffic, this is Northern Grace, Charlie Golf November seven seven one two, sailing plan, over.'],['Victoria Traffic','Northern Grace, Victoria Traffic, go ahead.'],['You','Northern Grace, departing Coal Harbour in one five minutes, outbound First Narrows, destination Nanaimo, ETA one four three zero local. Nine persons on board, draft two decimal one metres, no dangerous goods, no defects, over.'],['Victoria Traffic','Northern Grace, roger. INFORMATION. Inbound bulk carrier at First Narrows at one zero four five. Report when clear of Point Atkinson. Victoria Traffic.']]},
+ {t:'Calling another vessel',tag:['Vessel to vessel',''],sc:'passing',
+  tips:['If you don\'t know the name, call by position and description: "Tug towing log boom southbound off Grief Point, this is …".','Say where you are relative to them, then your intention. SMCP: "INTENTION. I will pass port to port."','Read back whatever you agree. Never pass between a tug and its tow.','Move off 16 to a working channel once you have contact (72 is intership only).']},
+ {t:'Marinas',tag:['Marinas and ports',''],sc:'marina',
+  tips:['BC marinas usually answer on channel 66A, which is limited to low power (1 watt). Switch to LO before you call.','Call when you are 10 to 15 minutes out. Have ready: vessel length and beam, nights, power (15, 30 or 50 amp).','Read back your slip assignment and which side to tie, then rig fenders and lines on that side.']},
+ {t:'Bridges (Seattle Ship Canal)',tag:['Bridges',''],sc:'bridge',
+  tips:['In Washington the Ship Canal bridges (Ballard, Fremont, University, Montlake) answer on channel 13. In Canada, 13 isn\'t used.','You can also request an opening by sound signal: one prolonged blast followed by one short blast.','Weekdays, the Ballard, Fremont and University bridges need not open 7 to 9 a.m. and 4 to 6 p.m. for small vessels; Montlake has longer closures. Overnight (11 p.m. to 7 a.m.) give an hour\'s notice to the Fremont tender.','Hold well back until the span is fully open, then go through promptly.']}
+];
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem('vhf:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('vhf:'+k,JSON.stringify(v))}catch(e){}}};
+const DIG = ['zero','one','two','three','four','five','six','seven','eight','niner'];
+const phon = s=>String(s).toUpperCase().split('').filter(c=>/[A-Z0-9]/.test(c)).map(c=>/\d/.test(c)?DIG[+c]:ALPHA[c.charCodeAt(0)-65]).join(' ');
+const tagCls = {Distress:'d',Urgency:'u',Safety:'s'};
+
+/* ---------- claude capabilities ---------- */
+let sample=null, dict=null, tts=null;
+const cl = window.claude;
+if (cl && cl.use) {
+ cl.use('sample').then(s=>{sample=s; renderScen();}).catch(()=>{});
+ cl.use('dictation').then(d=>{dict=d; wireDict(); updPttLabel();}).catch(()=>{});
+ cl.use('tts').then(t=>{tts=t;}).catch(()=>{});
+}
+/* ---------- standalone mode (GitHub Pages): own API key + browser speech ---------- */
+const STANDALONE = !(cl && cl.use);
+const MODEL = 'claude-opus-5-5';
+function keySample(key){
+ return async (prompt)=>{
+  let r;
+  try{
+   r = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+    'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01',
+    'anthropic-dangerous-direct-browser-access':'true','anthropic-beta':'server-side-fallback-2026-07-01'},
+    body:JSON.stringify({model:MODEL,max_tokens:4000,output_config:{effort:'low'},fallbacks:'default',
+     messages:[{role:'user',content:prompt}]})});
+  }catch(e){ throw {code:'network'}; }
+  if(r.status===401||r.status===403){ throw {code:'not_granted'}; }
+  if(r.status===429||r.status===529){ throw {code:'rate_limited'}; }
+  if(!r.ok){ throw {code:'http_'+r.status}; }
+  const j = await r.json();
+  if(j.stop_reason==='refusal') throw {code:'refusal'};
+  return {text:(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')};
+ };
+}
+function setKey(k){
+ store.set('apikey',k||null);
+ sample = k ? keySample(k) : null;
+ $('#keyTag').textContent = k ? 'saved' : 'needed to talk';
+ $('#keyCard').open = !k; $('#aiWarn').hidden = true; renderScen();
+}
+function browserDictation(){
+ const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR) return null;
+ let rec=null, onP=()=>{}, onF=()=>{}, done=null;
+ return {
+  onPartial(f){onP=f}, onFinal(f){onF=f},
+  start(){ return new Promise((res,rej)=>{
+   rec=new SR(); rec.lang='en-CA'; rec.continuous=true; rec.interimResults=true;
+   rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) onF({text:t.trim()}); else interim+=t; } onP({text:interim.trim()}); };
+   rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') rej({code:'not_granted'}); };
+   rec.onstart=()=>res();
+   rec.onend=()=>{ if(done){done();done=null;} rec=null; };
+   try{ rec.start(); }catch(e){ rej(e); }
+  }); },
+  stop(){ return new Promise(res=>{ if(!rec) return res(); done=res; try{rec.stop()}catch(e){res()} setTimeout(res,1500); }); }
+ };
+}
+if (STANDALONE) {
+ $('#aiWarn').textContent = 'Lessons and reference pages work without a key. To talk with the stations, add your Claude API key below.';
+ $('#keyCard').hidden = false;
+ $('#keyF').addEventListener('submit',e=>{ e.preventDefault(); const k=$('#keyI').value.trim(); if(k){ $('#keyI').value=''; setKey(k); } });
+ $('#keyX').addEventListener('click',()=>setKey(null));
+ const k=store.get('apikey',null);
+ if(k){ sample=keySample(k); $('#keyTag').textContent='saved'; } else { $('#keyCard').open=true; $('#aiWarn').hidden=false; }
+ dict = browserDictation();
+ if(dict) setTimeout(()=>{ wireDict(); updPttLabel(); },0);
+} else {
+ setTimeout(()=>{ if(!sample) $('#aiWarn').hidden=false; }, 8000);
+}
+
+/* ---------- audio: squelch ---------- */
+let ac=null;
+function audio(){ try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); }catch(e){} return ac; }
+function squelch(dur=0.18, vol=0.12){
+ const a=audio(); if(!a) return;
+ const n=Math.floor(a.sampleRate*dur), b=a.createBuffer(1,n,a.sampleRate), d=b.getChannelData(0);
+ for(let i=0;i<n;i++) d[i]=(Math.random()*2-1);
+ const src=a.createBufferSource(); src.buffer=b;
+ const f=a.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1800; f.Q.value=0.7;
+ const g=a.createGain(); const t=a.currentTime;
+ g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f).connect(g).connect(a.destination); src.start();
+}
+function beep(){ const a=audio(); if(!a) return; const o=a.createOscillator(), g=a.createGain(); o.frequency.value=1400; g.gain.value=0.04; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+0.06); }
+
+/* speak with Claude voice, else browser voice */
+let speakingFallback=false;
+async function say(text, voice){
+ if (tts) {
+  try { await tts.speak(text,{voice, rate:1.08, language:'en'}); return; }
+  catch(e){ if(e && (e.code==='viewer_stopped'||e.code==='busy')) return; }
+ }
+ if ('speechSynthesis' in window) {
+  await new Promise(res=>{
+   try{
+    const u=new SpeechSynthesisUtterance(text); u.rate=1.05; u.lang='en-CA';
+    const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    if(vs.length){ const k=['glassy','airy','rounded','buttery'].indexOf(voice); u.voice=vs[Math.max(0,k)%vs.length]; }
+    u.onend=u.onerror=()=>{speakingFallback=false;res()};
+    speakingFallback=true; speechSynthesis.speak(u);
+   }catch(e){res()}
+  });
+ }
+}
+function hush(){ try{ tts && tts.stop(); }catch(e){} try{ if(speakingFallback) speechSynthesis.cancel(); }catch(e){} }
+
+/* ---------- routing ---------- */
+const VIEWS=['practice','learn','phrases','channels'];
+function route(){
+ const h=(location.hash||'').slice(1); const v=VIEWS.includes(h)?h:'practice';
+ VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+ document.querySelectorAll('nav.tabs a').forEach(a=>{ if(a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+ $('#main').scrollTop=0;
+}
+addEventListener('hashchange',route);
+
+/* ---------- render: learn ---------- */
+$('#learnList').innerHTML = LEARN.map((l,i)=>`<details class="card"${i===1?' open':''}><summary><h3>${esc(l.t)}</h3><span class="tag ${l.tag[1]}">${esc(l.tag[0])}</span></summary>
+${l.pre?`<p>${esc(l.pre)}</p>`:''}
+${l.script?`<div class="script">${l.script.map(r=>`<p>${r[0]?`<span class="tag">${esc(r[0])}</span> `:''}<b>${esc(r[1])}</b></p>`).join('')}</div>`:''}
+${l.tbl?`<div class="scroll"><table><tbody>${l.tbl.map(r=>`<tr><td class="c">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`:''}
+${l.tips?`<ul class="tips">${l.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+${l.dlg?`<div class="dlg">${l.dlg.map(d=>`<div><span>${esc(d[0])}</span>${esc(d[1])}</div>`).join('')}</div>`:''}
+<button class="btn" data-go="${l.sc}">Practise this</button></details>`).join('');
+$('#learnList').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b){ location.hash='practice'; openScen(b.dataset.go); } });
+
+/* ---------- render: phrases ---------- */
+$('#alpha').innerHTML = ALPHA.map(w=>`<div><b>${w[0]}</b>${esc(w)}</div>`).join('');
+$('#nums').innerHTML = NUMS.map(n=>`<div><b>${esc(n[0])}</b>${esc(n[1])}<small>${esc(n[2])}</small></div>`).join('');
+$('#prow').innerHTML = PROW.map(p=>`<div><b>${esc(p[0])}</b>${esc(p[1])}</div>`).join('');
+$('#mark').innerHTML = MARK.map(p=>`<div><b>${esc(p[0])}</b>${esc(p[1])}</div>`).join('');
+$('#amb').innerHTML = AMB.map(a=>`<tr><td>${esc(a[0])}</td><td><b>${esc(a[1])}</b></td></tr>`).join('');
+$('#sig').innerHTML = SIG.map(p=>`<div><b>${esc(p[0])}</b>${esc(p[1])}</div>`).join('');
+
+/* call sign drill */
+let drillCs='CFR4821';
+function newDrill(){ const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'; const p=['CF','CG','VA','VC','VE','VG','CY'][Math.floor(Math.random()*7)]; drillCs=p+L[Math.floor(Math.random()*26)]+String(1000+Math.floor(Math.random()*9000)); $('#dCs').textContent=drillCs; $('#dI').value=''; $('#dRes').textContent=''; $('#dRes').className='res'; }
+const norm = s=>s.toLowerCase().replace(/alpha/g,'alfa').replace(/juliet\b/g,'juliett').replace(/whisky/g,'whiskey').replace(/x ray|xray/g,'x-ray').replace(/nine\b/g,'niner').replace(/\b0\b/g,'zero').replace(/[^a-z\- ]/g,' ').replace(/\s+/g,' ').trim();
+function checkDrill(txt){
+ let t=txt.replace(/\d/g,d=>' '+DIG[+d]+' ');
+ const want=norm(phon(drillCs)), got=norm(t);
+ const ok=got===want;
+ $('#dRes').textContent = ok?'Correct: '+phon(drillCs):'Expected: '+phon(drillCs);
+ $('#dRes').className='res '+(ok?'ok':'no');
+}
+$('#dF').addEventListener('submit',e=>{e.preventDefault(); checkDrill($('#dI').value);});
+$('#dNext').addEventListener('click',newDrill);
+
+/* ---------- render: channels ---------- */
+function renderCh(){
+ const q=$('#chQ').value.trim().toLowerCase();
+ $('#chT').innerHTML = CHTABLE.map(([g,rows,r])=>{
+  const rs=rows.filter(x=>!q||(x[0]+' '+x[2]+' '+g).toLowerCase().includes(q));
+  if(!rs.length) return '';
+  return `<tr class="grp${r?' r':''}"><td colspan="3">${esc(g)}</td></tr>`+rs.map(x=>`<tr><td class="c">${esc(x[0])}</td><td>${esc(x[2])}</td><td>${esc(x[1])}</td></tr>`).join('');
+ }).join('') || '<tr><td colspan="3">No channel matches.</td></tr>';
+}
+$('#chQ').addEventListener('input',renderCh); renderCh();
+
+/* ---------- boat ---------- */
+boat = Object.assign({},BOAT0,store.get('boat',{}));
+[['bName','name'],['bCall','call'],['bMmsi','mmsi'],['bDesc','desc']].forEach(([id,k])=>{ const el=$('#'+id); el.value=boat[k]; el.addEventListener('change',()=>{ boat[k]=el.value.trim()||BOAT0[k]; store.set('boat',boat); }); });
+
+/* ---------- scenario list ---------- */
+function renderScen(){
+ const best=store.get('best',{});
+ $('#scenList').innerHTML = SCEN.map(s=>`<button class="sc" data-id="${s.id}"><h3>${esc(s.t)}</h3><p>${esc(s.goal)}</p><span class="row"><span class="tag ${tagCls[s.cat]||''}">${esc(s.cat)}</span><span class="tag">${esc(s.lvl)}</span>${best[s.id]!=null?`<span class="best">best ${best[s.id]}</span>`:''}</span></button>`).join('');
+}
+$('#scenList').addEventListener('click',e=>{ const b=e.target.closest('.sc'); if(b) openScen(b.dataset.id); });
+renderScen();
+
+/* ---------- session ---------- */
+let S=null; // session state
+const vessel = ()=> (S&&S.sc.boat)||boat;
+
+function openScen(id, restore){
+ const sc=SCEN.find(s=>s.id===id); if(!sc) return;
+ hush();
+ S = restore || {id, ch:sc.ch, hi:true, log:[], done:false, started:false, freeText:''};
+ S.sc=sc; S.busy=false; S.tx=false;
+ $('#pList').hidden=true; $('#pSess').hidden=false;
+ $('#sTitle').textContent=sc.t; $('#sTag').textContent=sc.cat+' · '+sc.lvl;
+ $('#sSit').textContent=sc.sit; $('#sGoal').textContent=sc.goal;
+ const v=vessel();
+ $('#sBoat').textContent=`Your vessel: ${v.name}, call sign ${v.call} (${phon(v.call)}), MMSI ${v.mmsi}. ${v.desc}.`;
+ $('#sDet').open=true;
+ $('#deb').innerHTML='';
+ renderLog(); lcd();
+ if(!S.started) startPanel();
+ $('#main').scrollTop=0;
+}
+function startPanel(){
+ const sc=S.sc;
+ const d=$('#deb');
+ d.innerHTML = `<div class="card">${sc.free?`<label class="f" for="freeT">Your situation and who you are calling</label><textarea id="freeT" rows="3" placeholder="e.g. I'm entering Nanaimo harbour and want to ask the Port of Nanaimo for a berth at the visitor docks."></textarea>`:''}
+ <p style="margin:6px 0 10px">${dict?'Hold the orange PTT button to talk. Release to send.':'Voice input isn\'t available in this browser: type your transmissions below, or use your keyboard\'s microphone to dictate.'} Responses are spoken aloud, so turn your sound on.</p>
+ <button class="btn" id="startB">Turn the radio on</button></div>`;
+ $('#startB').addEventListener('click',()=>{
+  if(sc.free){ const t=$('#freeT').value.trim(); if(!t){ $('#freeT').focus(); return; } S.freeText=t; $('#sSit').textContent=t; }
+  audio(); squelch(0.3,0.08);
+  S.started=true; d.innerHTML=''; addEv('Radio on. Channel '+S.ch+', high power.');
+  $('#sDet').open=false;
+  if(sc.open) playTx(sc.open.map(o=>({station:o.name,text:o.text,voice:o.voice})), true);
+ });
+}
+$('#back').addEventListener('click',()=>{ hush(); stopTx(true); S=null; $('#pSess').hidden=true; $('#pList').hidden=false; renderScen(); });
+
+function addEv(text){ S.log.push({k:'ev',text}); renderLog(); }
+function renderLog(live){
+ const L=$('#log');
+ L.innerHTML = S.log.map(m=>{
+  if(m.k==='ev') return `<div class="ev">${esc(m.text)}</div>`;
+  if(m.k==='coach') return `<div class="coach"><b>Coach:</b> ${esc(m.text)}</div>`;
+  return `<div class="msg ${m.k==='me'?'me':''}"><div class="who">${esc(m.name)}<i>CH ${esc(m.ch)}${m.k==='me'?(m.hi?' · HI':' · LO'):''}</i></div>${esc(m.text)}</div>`;
+ }).join('') + (live?`<div class="msg me live"><div class="who">${esc(vessel().name)}<i>transmitting</i></div>${esc(live)}</div>`:'');
+ const m=$('#main'); m.scrollTop=m.scrollHeight;
+}
+
+/* ---------- radio controls ---------- */
+function lcd(st){
+ if(!S) return;
+ $('#lcdCh').textContent=S.ch;
+ $('#iHi').classList.toggle('on',S.hi); $('#iLo').classList.toggle('on',!S.hi);
+ $('#iTx').classList.toggle('on',!!S.tx); $('#iRx').classList.toggle('on',st&&st.rx||false);
+ $('#iBusy').classList.toggle('on',S.busy); $('#iBusy').classList.toggle('bl',S.busy);
+ $('#lcdSt').textContent = st&&st.text || (S.tx?'Transmitting':S.busy?'Listening…':(CH.find(c=>c[0]===S.ch)||['',''])[1]);
+}
+function setCh(c){ if(!S||S.tx) return; if(c===S.ch) return; S.ch=c; beep(); addEv('Switched to channel '+c); lcd(); }
+function step(d){ const i=CHIDS.indexOf(S.ch); setCh(CHIDS[(i+d+CHIDS.length)%CHIDS.length]); }
+$('#kUp').addEventListener('click',()=>step(1));
+$('#kDn').addEventListener('click',()=>step(-1));
+$('#k16').addEventListener('click',()=>setCh(S.ch==='16'?'09':'16'));
+$('#kPw').addEventListener('click',()=>{ if(!S) return; S.hi=!S.hi; beep(); addEv(S.hi?'High power (25 W)':'Low power (1 W)'); lcd(); });
+$('#lcd').addEventListener('click',()=>{
+ $('#pickG').innerHTML = CH.map(c=>`<button data-c="${c[0]}" class="${S&&c[0]===S.ch?'cur':''}">${c[0]}<small>${esc(c[1])}</small></button>`).join('');
+ $('#pick').classList.add('on');
+});
+$('#pickG').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b){ setCh(b.dataset.c); $('#pick').classList.remove('on'); } });
+$('#pickX').addEventListener('click',()=>$('#pick').classList.remove('on'));
+$('#pick').addEventListener('click',e=>{ if(e.target.id==='pick') $('#pick').classList.remove('on'); });
+
+/* ---------- PTT + dictation ---------- */
+let finals='', partial='';
+function wireDict(){
+ if(!dict) return;
+ dict.onPartial(({text})=>{ partial=text; if(S&&S.tx) renderLog((finals+' '+partial).trim()||'…'); if(drillTalk){ $('#dI').value=(dFinals+' '+text).trim(); } });
+ dict.onFinal(({text})=>{ if(drillTalk){ dFinals=(dFinals+' '+text).trim(); $('#dI').value=dFinals; return; } finals=(finals+' '+text).trim(); partial=''; if(S&&S.tx) renderLog(finals); });
+ $('#dMic').hidden=false;
+}
+function updPttLabel(){ $('#pttS').textContent = dict?'hold to talk':'tap to send'; $('#hint').textContent = dict?'Hold PTT, speak, release. Tap the display to pick a channel.':'Type, then press PTT or TX. Tap the display to pick a channel.'; }
+updPttLabel();
+
+function startTx(){
+ if(!S||!S.started||S.busy||S.tx) return;
+ hush();
+ if(!dict){ const v=$('#typeI').value.trim(); if(v){ $('#typeI').value=''; squelch(0.08,0.05); transmit(v); } else $('#typeI').focus(); return; }
+ finals=''; partial='';
+ S.tx=true; $('#ptt').classList.add('tx'); lcd();
+ dict.start().catch(err=>{
+  S.tx=false; $('#ptt').classList.remove('tx'); lcd();
+  addEv(err&&err.code==='not_granted'?'Microphone not allowed. Type your transmissions instead.':'Microphone didn\'t start. Try again, or type.');
+ });
+ renderLog('…');
+}
+async function stopTx(cancel){
+ if(!S||!S.tx) return;
+ S.tx=false; $('#ptt').classList.remove('tx');
+ try{ await dict.stop(); }catch(e){}
+ const text=(finals+' '+partial).trim(); finals=''; partial='';
+ lcd(); squelch(0.12,0.06);
+ if(cancel) return;
+ if(!text){ renderLog(); addEv('Nothing was picked up. Hold the button the whole time you speak.'); return; }
+ transmit(text);
+}
+const ptt=$('#ptt');
+ptt.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ptt.setPointerCapture(e.pointerId)}catch(x){} startTx(); });
+ptt.addEventListener('pointerup',()=>stopTx());
+ptt.addEventListener('pointercancel',()=>stopTx());
+ptt.addEventListener('contextmenu',e=>e.preventDefault());
+ptt.addEventListener('keydown',e=>{ if((e.key===' '||e.key==='Enter')&&!e.repeat){ e.preventDefault(); startTx(); } });
+ptt.addEventListener('keyup',e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); stopTx(); } });
+$('#typeF').addEventListener('submit',e=>{ e.preventDefault(); if(!S||!S.started||S.busy) return; const v=$('#typeI').value.trim(); if(!v) return; $('#typeI').value=''; hush(); squelch(0.08,0.05); transmit(v); });
+
+/* drill mic */
+let drillTalk=false, dFinals='';
+const dMic=$('#dMic');
+dMic.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!dict) return; drillTalk=true; dFinals=''; $('#dI').value=''; dMic.textContent='Listening…'; dict.start().catch(()=>{drillTalk=false; dMic.textContent='Hold to say it';}); });
+const dEnd=async()=>{ if(!drillTalk) return; try{await dict.stop()}catch(e){} drillTalk=false; dMic.textContent='Hold to say it'; checkDrill($('#dI').value); };
+dMic.addEventListener('pointerup',dEnd); dMic.addEventListener('pointercancel',dEnd);
+
+/* ---------- AI station ---------- */
+function transcript(){
+ return S.log.filter(m=>m.k!=='coach').map(m=> m.k==='ev'?`(${m.text})`: `[CH ${m.ch}${m.k==='me'?(m.hi?', high power':', LOW power'):''}] ${m.name}${m.k==='me'?' (TRAINEE)':''}: "${m.text}"`).join('\n') || '(nothing yet)';
+}
+function stationBlock(){
+ const sc=S.sc;
+ if(sc.free) return `The trainee described this situation: """${S.freeText}"""\nYou decide which realistic station(s) would be listening and answer (e.g. Canadian Coast Guard "Victoria Coast Guard Radio", VTS "Victoria Traffic", a marina, a port, another vessel). Use real Pacific Northwest call signs and channels where you are confident; otherwise invent plausible fictional names. A station only hears the channel it really monitors.`;
+ return 'Stations you play (each hears ONLY the channels listed for it):\n'+sc.st.map(s=>`- "${s.name}" listens on channels ${s.ch.join(', ')}. ${s.role}`).join('\n');
+}
+function extractJSON(t){ const a=t.indexOf('{'), b=t.lastIndexOf('}'); if(a<0||b<=a) throw new Error('no json'); return JSON.parse(t.slice(a,b+1)); }
+
+async function transmit(text){
+ const v=vessel();
+ S.log.push({k:'me',name:v.name,ch:S.ch,hi:S.hi,text});
+ renderLog();
+ const sc=S.sc;
+ if(!sc.free){
+  const hears=sc.st.some(s=>s.ch.includes(S.ch));
+  if(!hears){ S.busy=true; lcd(); await new Promise(r=>setTimeout(r,2200)); S.busy=false; lcd(); addEv('No response.'); return; }
+ }
+ if(!sample){ addEv(STANDALONE?'No station can answer yet: add your Claude API key on the Practice page.':'No station can answer here: open this page on claude.ai to talk with the AI stations.'); return; }
+ S.busy=true; lcd();
+ const prompt = `You are the radio simulation engine of a marine VHF radio training app set in the Pacific Northwest (British Columbia / Washington). You voice every OTHER station on the air. You NEVER speak for the trainee.
+
+SCENARIO: ${sc.t}
+Situation given to the trainee: ${sc.free?S.freeText:sc.sit}
+Trainee's goal: ${sc.goal}
+Trainee's vessel: ${v.name}, call sign ${v.call} (spoken "${phon(v.call)}"), MMSI ${v.mmsi}, ${v.desc}.
+
+${stationBlock()}
+
+RADIO LOG SO FAR (oldest first):
+${transcript()}
+
+The trainee is now on channel ${S.ch}, ${S.hi?'high power (25 W)':'LOW power (1 W)'}. Their latest transmission is the last trainee line above.
+
+RULES
+- Reply exactly as real, professional VHF operators would: concise, standard prowords (this is, over, out, roger, say again, stand by), IMO SMCP phrasing and message markers where natural. Not chatty.
+- Write everything as it is spoken aloud: numbers as words digit by digit ("one six", "two two zero degrees", "one decimal five miles", times "one four three zero"), channels like "six six alfa", call signs in the phonetic alphabet. No digits, no abbreviations, no symbols.
+- A station only answers if it would hear the trainee on channel ${S.ch} at that power. If none would hear, return an empty tx list.
+- Words come from speech-to-text and may be garbled ("may day", "pan pan", missing punctuation, homophones). Be generous with transcription errors, but react realistically to PROCEDURE errors: if the call is unclear, incomplete or misses key info, the station asks for it or says "say again", like on the real radio. Never teach or explain inside radio speech.
+- If a station tells the trainee to change channel, set "switch_to" to that channel id (like "68" or "83A"). From then on that station only hears the new channel.
+- Usually one transmission; two only if two different stations would genuinely both transmit now. Each under 70 words.
+- "coach": if the trainee just made a clear procedural mistake, one short sentence on what to fix (plain English, digits allowed), else "".
+- "complete": true only once the goal is fully met and the exchange closed, or the scenario has naturally ended.
+
+Return ONLY this JSON, nothing else:
+{"tx":[{"station":"exact station name","text":"spoken words"}],"switch_to":null,"coach":"","complete":false}`;
+ let res;
+ try{
+  const r = await sample(prompt,{cache:false});
+  res = extractJSON(r.text||'');
+ }catch(e){
+  S.busy=false; lcd();
+  if(e&&e.code==='not_granted') addEv(STANDALONE?'Your API key was rejected. Check it on the Practice page.':'Claude access was declined, so stations can\'t answer.');
+  else if(e&&e.code==='rate_limited') addEv('Too many calls just now. Wait a minute, then transmit again.');
+  else addEv('Static… no readable reply. Try that transmission again.');
+  return;
+ }
+ S.busy=false; lcd();
+ if(!S) return;
+ const txs=(Array.isArray(res.tx)?res.tx:[]).filter(t=>t&&t.text).map(t=>{
+  const st=(sc.st.find(s=>s.name===t.station)); const vs=['glassy','rounded','airy','buttery'];
+  return {station:String(t.station||'Unknown station'),text:String(t.text),voice:st?st.voice:vs[[...String(t.station)].reduce((a,c)=>a+c.charCodeAt(0),0)%4]};
+ });
+ if(!txs.length) addEv('No response.');
+ await playTx(txs);
+ if(!S) return;
+ if(res.coach && store.get('coach',true)) { S.log.push({k:'coach',text:String(res.coach)}); renderLog(); }
+ if(res.switch_to) addEv('Asked to go to channel '+res.switch_to+'. Use CH ▲▼ or tap the display.');
+ if(res.complete && !S.done){ S.done=true; showDebriefBtn(); }
+ else if(!S.done && S.log.filter(m=>m.k==='me').length>=2 && !$('#debB')) showDebriefBtn(true);
+}
+
+async function playTx(txs, isOpen){
+ for(const t of txs){
+  if(!S) return;
+  S.log.push({k:'st',name:t.station,ch:S.ch,text:t.text}); renderLog();
+  lcd({rx:true,text:t.station});
+  squelch(0.1,0.07);
+  await say(t.text,t.voice);
+  squelch(0.22,0.1);
+  if(!S) return;
+  lcd();
+ }
+}
+
+function showDebriefBtn(soft){
+ const d=$('#deb');
+ d.innerHTML = `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${soft?'<span style="flex:1 1 100%">Finish whenever you like.</span>':'<b style="flex:1 1 100%">Goal reached. Ready for your debrief?</b>'}<button class="btn" id="debB">Debrief</button><button class="btn ghost" id="againB">Start over</button></div>`;
+ $('#debB').addEventListener('click',debrief);
+ $('#againB').addEventListener('click',()=>{ const id=S.id; S=null; openScen(id); });
+}
+
+async function debrief(){
+ if(!sample){ addEv(STANDALONE?'Debrief needs your Claude API key (Practice page).':'Debrief needs this page open on claude.ai.'); return; }
+ const d=$('#deb'); const sc=S.sc; const v=vessel();
+ d.innerHTML='<div class="card">Reviewing your transmissions…</div>';
+ const prompt=`You are an experienced Canadian ROC(M) marine radio instructor. Grade the TRAINEE's radio procedure in this practice exchange. Be fair, specific and encouraging, and judge procedure, not speech-to-text glitches (spoken text was transcribed automatically, so ignore spelling, punctuation and homophones).
+
+Scenario: ${sc.t}
+Situation: ${sc.free?S.freeText:sc.sit}
+Goal: ${sc.goal}
+Trainee vessel: ${v.name}, call sign ${v.call}, MMSI ${v.mmsi}, ${v.desc}.
+
+Checklist to grade (one item each, in order):
+${sc.rub.map((r,i)=>`${i+1}. ${r}`).join('\n')}
+
+Radio log:
+${transcript()}
+
+Return ONLY JSON:
+{"score": integer 0-100, "summary": "two sentences", "items":[{"label":"checklist item, short","ok":true,"note":"one short sentence, cite what they said"}], "ideal":"the trainee's key transmission rewritten as an ideal model call, as spoken"}`;
+ try{
+  const r=await sample(prompt,{cache:false});
+  const j=extractJSON(r.text||'');
+  const score=Math.max(0,Math.min(100,parseInt(j.score)||0));
+  const best=store.get('best',{}); if(best[S.id]==null||score>best[S.id]){ best[S.id]=score; store.set('best',best); }
+  d.innerHTML=`<div class="card"><div class="score"><span class="n"></span><p id="dSum" style="margin:0"></p></div><ul class="chk" id="dItems"></ul><h3 style="margin-top:8px">Model call</h3><div class="script"><b id="dIdeal"></b></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="againB">Try again</button><button class="btn ghost" id="hearB">Hear the model call</button></div></div>`;
+  d.querySelector('.n').textContent=score;
+  $('#dSum').textContent=String(j.summary||'');
+  $('#dItems').innerHTML=(j.items||[]).map(it=>`<li class="${it.ok?'y':'n'}"><span class="m">${it.ok?'✓':'✗'}</span><span>${esc(it.label)}<small>${esc(it.note)}</small></span></li>`).join('');
+  $('#dIdeal').textContent=String(j.ideal||'');
+  $('#againB').addEventListener('click',()=>{ const id=S.id; S=null; openScen(id); });
+  $('#hearB').addEventListener('click',()=>{ squelch(0.1,0.07); say(String(j.ideal||''),'rounded'); });
+  const m=$('#main'); m.scrollTop=m.scrollHeight;
+ }catch(e){
+  d.innerHTML='<div class="card">The debrief didn\'t come through. <button class="btn" id="debB">Try again</button></div>';
+  $('#debB').addEventListener('click',debrief);
+ }
+}
+
+/* ---------- hot reload state ---------- */
+try{ window.claude?.hot?.snapshot?.(()=>S?{id:S.id,ch:S.ch,hi:S.hi,log:S.log,done:S.done,started:S.started,freeText:S.freeText}:{}); }catch(e){}
+function start(data){
+ route();
+ if(data && data.id){ openScen(data.id, Object.assign({},data)); if(data.started) $('#deb').innerHTML=''; }
+}
+try{ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data??{}); }catch(e){ start({}); }
+}
+</script>
+</body>
+</html>
