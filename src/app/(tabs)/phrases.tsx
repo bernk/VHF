@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ALPHA, NUMS, PROW, MARK, AMB, SIG, DIG, phon } from '../../lib/data';
-import { useTheme } from '../../lib/theme';
+import { useTheme, MONO } from '../../lib/theme';
 import { sttAvailable, startListening, stopListening } from '../../lib/stt';
 import { Btn, Card, H3, P } from '../../components/ui';
 
@@ -60,7 +60,7 @@ export default function Phrases() {
       <Card style={{ gap: 10 }}>
         <H3>Call sign drill</H3>
         <P>Say or type this call sign phonetically, the way you'd send it on air.</P>
-        <Text style={{ fontFamily: 'Menlo', fontSize: 38, letterSpacing: 3, color: t.acc }}>{cs}</Text>
+        <Text style={{ fontFamily: MONO, fontSize: 38, letterSpacing: 3, color: t.acc }}>{cs}</Text>
         <TextInput
           value={val}
           onChangeText={setVal}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { CHTABLE } from '../../lib/data';
-import { useTheme } from '../../lib/theme';
+import { useTheme, MONO } from '../../lib/theme';
 import { P } from '../../components/ui';
 
 export default function Channels() {
@@ -26,7 +26,7 @@ export default function Channels() {
           <Text style={{ backgroundColor: r ? '#5b2a1a' : t.sea, color: '#fff', fontWeight: '700', fontSize: 17, padding: 8, borderRadius: 6, overflow: 'hidden' }}>{g}</Text>
           {rows.map(([c, mhz, use]) => (
             <View key={g + c} style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: t.line }}>
-              <Text style={{ fontFamily: 'Menlo', fontSize: 18, color: t.ink, width: 46 }}>{c}</Text>
+              <Text style={{ fontFamily: MONO, fontSize: 18, color: t.ink, width: 46 }}>{c}</Text>
               <View style={{ flex: 1 }}>
                 <P>{use}</P>
                 <Text style={{ color: t.mut, fontSize: 13 }}>{mhz} MHz</Text>

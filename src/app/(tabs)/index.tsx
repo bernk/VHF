@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-
 import { router } from 'expo-router';
 import { SCEN, BOAT0, type Boat } from '../../lib/data';
 import { useBoat } from '../../lib/boat';
-import { useTheme } from '../../lib/theme';
+import { useTheme, MONO } from '../../lib/theme';
 import { sttAvailable } from '../../lib/stt';
 import { Card, H2, H3, P, Tag } from '../../components/ui';
 
@@ -51,7 +51,7 @@ export default function Practice() {
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
             <Tag label={sc.cat} cat={sc.cat} />
             <Tag label={sc.lvl} />
-            {best[sc.id] != null && <Text style={{ marginLeft: 'auto', color: t.ok, fontFamily: 'Menlo' }}>best {best[sc.id]}</Text>}
+            {best[sc.id] != null && <Text style={{ marginLeft: 'auto', color: t.ok, fontFamily: MONO }}>best {best[sc.id]}</Text>}
           </View>
         </Pressable>
       ))}

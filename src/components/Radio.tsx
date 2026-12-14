@@ -1,11 +1,11 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import type { RefObject } from 'react';
 import { CH, chName } from '../lib/data';
-import { useTheme } from '../lib/theme';
+import { useTheme, MONO } from '../lib/theme';
 
 type Props = {
   ch: string; hi: boolean; tx: boolean; busy: boolean; rxName: string | null;
-  canTalk: boolean; holdToTalk: boolean;
+  canTalk: boolean; holdToTalk: boolean; spaceKey?: boolean;
   typed: string; setTyped: (s: string) => void; inputRef: RefObject<TextInputInstance | null>;
   onPttIn: () => void; onPttOut: () => void; onPttTap: () => void; onSend: () => void;
   onStep: (d: number) => void; on16: () => void; onPower: () => void;
@@ -46,7 +46,7 @@ export function Radio(p: Props) {
           onPress={p.holdToTalk ? undefined : p.onPttTap}
           style={[s.ptt, p.tx && s.pttTx, !p.canTalk && { opacity: 0.55 }]}>
           <Text style={s.pttT}>PTT</Text>
-          <Text style={s.pttS}>{p.holdToTalk ? (p.tx ? 'release to send' : 'hold to talk') : 'tap to send'}</Text>
+          <Text style={s.pttS}>{p.holdToTalk ? (p.tx ? 'release to send' : p.spaceKey ? 'hold or space' : 'hold to talk') : 'tap to send'}</Text>
         </Pressable>
       </View>
       <View style={s.type}>
@@ -80,7 +80,7 @@ export function Radio(p: Props) {
                 key={id}
                 onPress={() => p.onPick(id)}
                 style={[s.pick, { backgroundColor: t.sea2, borderColor: id === p.ch ? t.acc : t.line }]}>
-                <Text style={{ fontFamily: 'Menlo', fontSize: 22, color: t.ink }}>{id}</Text>
+                <Text style={{ fontFamily: MONO, fontSize: 22, color: t.ink }}>{id}</Text>
                 <Text style={{ fontSize: 11, color: t.mut, textAlign: 'center' }} numberOfLines={2}>{name}</Text>
               </Pressable>
             ))}
@@ -104,9 +104,9 @@ const s = StyleSheet.create({
   radio: { backgroundColor: '#1f2629', paddingHorizontal: 16, paddingTop: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'stretch' },
   lcd: { backgroundColor: '#c8e2e7', borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  ch: { fontFamily: 'Menlo', fontSize: 44, color: '#0b2a33', minWidth: 72 },
-  ind: { fontFamily: 'Menlo', fontSize: 13, color: '#0b2a33' },
-  st: { fontFamily: 'Menlo', fontSize: 14, color: '#0b2a33', marginTop: 2 },
+  ch: { fontFamily: MONO, fontSize: 44, color: '#0b2a33', minWidth: 72 },
+  ind: { fontFamily: MONO, fontSize: 13, color: '#0b2a33' },
+  st: { fontFamily: MONO, fontSize: 14, color: '#0b2a33', marginTop: 2 },
   keys: { flexDirection: 'row', gap: 8, marginTop: 10 },
   key: { flex: 1, minHeight: 44, borderRadius: 10, backgroundColor: '#3a4449', alignItems: 'center', justifyContent: 'center' },
   keyT: { color: '#e8eef0', fontSize: 17, fontWeight: '700' },

@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 const shared = {
   sea: '#0c4954', acc: '#ff5a1f', accd: '#d9430f', body: '#1c2326', lcd: '#cfe6ea', lcdInk: '#0b2a33',
@@ -12,10 +12,8 @@ export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-export const fonts = {
-  // System fonts keep the app working in Expo Go with no font download.
-  mono: 'Menlo',
-};
+// System fonts keep the app working in Expo Go with no font download.
+export const MONO = Platform.OS === 'web' ? 'ui-monospace, Menlo, Consolas, monospace' : 'Menlo';
 
 export const tagColor = (cat: string, t: Theme) =>
   cat === 'Distress' ? { bg: t.acc, fg: '#fff' }

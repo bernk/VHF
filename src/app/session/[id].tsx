@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { SCEN, CHIDS, phon } from '../../lib/data';
 import { useBoat } from '../../lib/boat';
-import { useTheme } from '../../lib/theme';
+import { useTheme, MONO } from '../../lib/theme';
 import { askDebrief, askStations, type Debrief, type LogItem } from '../../lib/api';
 import { say, hush } from '../../lib/tts';
 import { initAudio, play } from '../../lib/sounds';
 import { sttAvailable, startListening, stopListening, abortListening } from '../../lib/stt';
 import { Radio } from '../../components/Radio';
+import { usePttKey, spaceKeyAvailable } from '../../lib/usePttKey';
 import { Btn, Card, H3, P } from '../../components/ui';
 
 type DebState = { kind: 'none' } | { kind: 'offer'; goal: boolean } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; d: Debrief };
@@ -38,6 +39,14 @@ export default function Session() {
   const scroll = useRef<ScrollViewInstance>(null);
   const cancelled = useRef(false);
   const holding = useRef(false);
+
+  // Hold Space on a hardware keyboard to key the radio (web build; see usePttKey).
+  const pttRef = useRef({ in: () => {}, out: () => {} });
+  usePttKey(
+    () => { if (sttAvailable) pttRef.current.in(); else inputRef.current?.focus(); },
+    () => { if (sttAvailable) pttRef.current.out(); },
+    true,
+  );
 
   useEffect(() => {
     alive.current = true;
@@ -154,6 +163,8 @@ export default function Session() {
     holding.current = false;
     if (S.tx) stopListening();
   }
+  pttRef.current = { in: pttIn, out: pttOut };
+
   function sendTyped() {
     const v = typed.trim();
     if (!S.started || S.busy || S.tx) return;
@@ -223,7 +234,7 @@ export default function Session() {
             )}
             <P style={{ marginBottom: 10 }}>
               {sttAvailable
-                ? 'Hold the orange PTT button to talk. Release to send.'
+                ? `Hold the orange PTT button${spaceKeyAvailable ? ' (or the spacebar)' : ''} to talk. Release to send.`
                 : 'In Expo Go, talk by tapping the text box under the radio and pressing the microphone key on the keyboard, then tap TX. A development build adds real hold-to-talk.'}{' '}
               Stations answer out loud, so turn your volume up.
             </P>
@@ -242,7 +253,7 @@ export default function Session() {
           return (
             <View key={i} style={[s.msg, me ? { alignSelf: 'flex-end', backgroundColor: t.sea } : { backgroundColor: t.sea2 }]}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: me ? '#bfe0e4' : t.mut }}>
-                {m.name}  <Text style={{ fontFamily: 'Menlo' }}>CH {m.ch}{me ? (m.hi ? ' · HI' : ' · LO') : ''}</Text>
+                {m.name}  <Text style={{ fontFamily: MONO }}>CH {m.ch}{me ? (m.hi ? ' · HI' : ' · LO') : ''}</Text>
               </Text>
               <Text style={{ color: me ? '#fff' : t.ink, fontSize: 16, lineHeight: 22 }}>{m.text}</Text>
             </View>
@@ -295,7 +306,7 @@ export default function Session() {
 
       <Radio
         ch={S.ch} hi={S.hi} tx={S.tx} busy={S.busy} rxName={rxName}
-        canTalk={canTalk} holdToTalk={sttAvailable}
+        canTalk={canTalk} holdToTalk={sttAvailable} spaceKey={spaceKeyAvailable}
         typed={typed} setTyped={setTyped} inputRef={inputRef}
         onPttIn={pttIn} onPttOut={pttOut} onPttTap={sendTyped} onSend={sendTyped}
         onStep={step} on16={() => setCh(S.ch === '16' ? '09' : '16')}

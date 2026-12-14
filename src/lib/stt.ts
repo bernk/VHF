@@ -8,9 +8,19 @@
  * (see README) to get real hold-to-talk.
  */
 import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
 
-const mod = requireOptionalNativeModule<ExpoSpeechRecognitionModuleType>('ExpoSpeechRecognition');
+function load(): ExpoSpeechRecognitionModuleType | null {
+  if (Platform.OS === 'web') {
+    // In the browser, use the Web Speech API (Chrome, Edge, Safari) through the package's web module.
+    const w = typeof window !== 'undefined' ? (window as any) : null;
+    if (!w || !(w.SpeechRecognition || w.webkitSpeechRecognition)) return null;
+    return require('expo-speech-recognition').ExpoSpeechRecognitionModule;
+  }
+  return requireOptionalNativeModule<ExpoSpeechRecognitionModuleType>('ExpoSpeechRecognition');
+}
+const mod = load();
 export const sttAvailable = !!mod;
 
 // Words the recognizer should expect on marine VHF.

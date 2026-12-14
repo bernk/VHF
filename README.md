@@ -25,6 +25,17 @@ Scan the QR code in the terminal with the iPhone **Camera** app. It opens in Exp
 - After you change `.env`, stop Expo and run `npx expo start` again.
 - Credentials: instead of a key in `.env` you can run `ant auth login` (Anthropic's CLI) once on the computer; the server picks that up too. Otherwise create a key at <https://platform.claude.com>.
 
+## Spacebar as push-to-talk
+
+With a hardware keyboard, **hold Space to key the radio and release it to send**, like holding
+the PTT button. Space is ignored while a text box has focus, so you can still type transmissions.
+
+This works in the **web version**: run `npx expo start`, press `w`, and use Chrome or Edge
+(they have speech recognition built in, so holding Space records your voice).
+React Native gets no hardware-key events on iOS, so on an iPhone, an iPad with a keyboard, or
+the iOS Simulator the spacebar does nothing. That would need a small custom native module in
+a development build.
+
 ## How the API key is handled
 
 The app never holds the key. Claude is called from two **Expo Router API routes**
@@ -84,6 +95,7 @@ src/server/claude.ts     Prompts, structured output schemas, input validation
 src/lib/data.ts          Scenarios, lessons, channels, phrases (ported from the web app)
 src/lib/stt.ts           Speech recognition, with the Expo Go fallback
 src/lib/tts.ts           Text to speech, with a different iOS voice per station
+src/lib/usePttKey.ts     Spacebar push-to-talk (web)
 src/components/Radio.tsx LCD, channel keys, PTT, channel picker
 scripts/make-sounds.mjs  Generates the squelch and beep WAV files
 ```

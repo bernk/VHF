@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LEARN } from '../../lib/data';
-import { useTheme } from '../../lib/theme';
+import { useTheme, MONO } from '../../lib/theme';
 import { Btn, Card, H2, H3, P, Tag } from '../../components/ui';
 
 const CAT: Record<string, string> = { d: 'Distress', u: 'Urgency', s: 'Safety' };
@@ -34,7 +34,7 @@ export default function Learn() {
               )}
               {l.tbl && l.tbl.map(([c, d]) => (
                 <View key={c} style={{ flexDirection: 'row', gap: 12, borderBottomWidth: 1, borderBottomColor: t.line, paddingVertical: 6 }}>
-                  <Text style={{ fontFamily: 'Menlo', fontSize: 18, color: t.ink, width: 40 }}>{c}</Text>
+                  <Text style={{ fontFamily: MONO, fontSize: 18, color: t.ink, width: 40 }}>{c}</Text>
                   <P style={{ flex: 1 }}>{d}</P>
                 </View>
               ))}
